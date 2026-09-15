@@ -2,9 +2,7 @@ from httpx import AsyncClient
 
 
 async def test_create_task(auth_client: AsyncClient):
-    response = await auth_client.post(
-        "/api/v1/tasks", json={"title": "Buy milk"}
-    )
+    response = await auth_client.post("/api/v1/tasks", json={"title": "Buy milk"})
 
     assert response.status_code == 201
     data = response.json()

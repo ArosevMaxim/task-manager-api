@@ -16,9 +16,7 @@ async def get_category(
     db: AsyncSession, category_id: int, user_id: int
 ) -> Category | None:
     result = await db.execute(
-        select(Category).where(
-            Category.id == category_id, Category.user_id == user_id
-        )
+        select(Category).where(Category.id == category_id, Category.user_id == user_id)
     )
     return result.scalar_one_or_none()
 

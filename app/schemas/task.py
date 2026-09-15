@@ -33,6 +33,7 @@ class TaskRead(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+
 class TaskStats(BaseModel):
     todo: int = 0
     in_progress: int = 0

@@ -36,7 +36,7 @@ async def add_category(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Category with this name already exists",
-        )
+        ) from None
 
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
