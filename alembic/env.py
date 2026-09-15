@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from app.core.config import settings
 from app.core.database import Base
 from app.models.user import User  # noqa: F401
+from app.models.category import Category  # noqa: F401
+from app.models.task import Task  # noqa: F401
 from alembic import context
 
 # this is the Alembic Config object, which provides
