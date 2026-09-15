@@ -1,26 +1,21 @@
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
-from sqlalchemy.orm import declarative_base
-from pydantic_settings import BaseSettings
-from typing import AsyncGenerator
+# app/core/database.py
+from collections.abc import AsyncGenerator
 
-class Settings(BaseSettings):
-    DATABASE_URL: str
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
 
-    class Config:
-        env_file = ".env"
+from app.core.config import settings
 
-settings = Settings()
 
-# Создаём асинхронный движок (подключение к БД)
-engine = create_async_engine(settings.DATABASE_URL, echo=True)
+class Base(DeclarativeBase):
+    pass
 
-# Фабрика сессий (каждая сессия — это одно соединение с БД)
-AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
-# Базовый класс для всех моделей (таблиц)
-Base = declarative_base()
+engine = create_async_engine(settings.database_url, echo=False, pool_pre_ping=True)
 
-# Функция-зависимость, которую будем использовать в эндпоинтах
+SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    async with AsyncSessionLocal() as session:
+    async with SessionLocal() as session:
         yield session
