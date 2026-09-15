@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     POSTGRES_PORT: int = 5433
     POSTGRES_DB: str = "taskdb"
 
-    JWT_SECRET: str = "change-me"
+    JWT_SECRET: str
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
