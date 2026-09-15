@@ -6,6 +6,8 @@ from app.api.deps import get_db
 from app.core.security import create_access_token, verify_password
 from app.crud.user import create_user, get_user_by_email
 from app.schemas.user import Token, UserCreate, UserRead
+from app.api.deps import get_current_user
+from app.models.user import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -38,3 +40,8 @@ async def login(
             status_code=status.HTTP_403_FORBIDDEN, detail="Inactive user"
         )
     return Token(access_token=create_access_token(user.id))
+
+
+@router.get("/me", response_model=UserRead)
+async def read_me(current_user: User = Depends(get_current_user)) -> User:
+    return current_user
