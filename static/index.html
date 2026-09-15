@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Менеджер задач</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2f4f5;
+    --surface: #ffffff;
+    --line: #e1e6e8;
+    --line-soft: #eef1f2;
+    --ink: #14181a;
+    --muted: #667077;
+    --faint: #98a2a8;
+    --todo: #97a1a7;
+    --progress: #c2701c;
+    --done: #2f7d5c;
+    --danger: #b23b3b;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: none; }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ---------- вход ---------- */
+
+  .gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .gate-box { width: 100%; max-width: 340px; }
+
+  .gate h1 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .gate p { color: var(--muted); margin-bottom: 24px; }
+
+  .field {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+  }
+
+  .field::placeholder { color: var(--faint); }
+  .field:focus { outline: none; border-color: var(--ink); }
+
+  .btn-primary {
+    padding: 10px 16px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: var(--radius);
+    font-weight: 500;
+  }
+
+  .btn-primary:hover { background: #2a3033; }
+  .gate .btn-primary { width: 100%; margin-top: 8px; }
+
+  .btn-text { width: 100%; padding: 8px; color: var(--muted); margin-top: 4px; }
+  .btn-text:hover { color: var(--ink); }
+
+  /* ---------- каркас ---------- */
+
+  .shell { max-width: 940px; margin: 0 auto; padding: 28px 24px 64px; }
+
+  .topbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .topbar h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+
+  .whoami {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .whoami button { color: var(--muted); text-decoration: underline; }
+  .whoami button:hover { color: var(--ink); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: 1fr; gap: 24px; }
+  }
+
+  .col-title {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* ---------- категории ---------- */
+
+  .cat-list { list-style: none; margin-bottom: 8px; }
+
+  .cat-item { display: flex; align-items: center; gap: 4px; }
+
+  .cat-item > button:first-child {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    padding: 6px 8px;
+    border-radius: 8px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cat-item > button:first-child:hover { background: var(--line-soft); color: var(--ink); }
+  .cat-item.active > button:first-child { background: var(--ink); color: #fff; }
+
+  .cat-del {
+    padding: 4px 6px;
+    color: var(--faint);
+    border-radius: 6px;
+    opacity: 0;
+    transition: opacity .12s;
+  }
+
+  .cat-item:hover .cat-del, .cat-del:focus { opacity: 1; }
+  .cat-del:hover { color: var(--danger); background: var(--line-soft); }
+
+  .cat-add {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: left;
+  }
+
+  .cat-add:hover { border-color: var(--ink); color: var(--ink); }
+
+  .cat-form input {
+    width: 100%;
+    padding: 6px 8px;
+    background: var(--surface);
+    border: 1px solid var(--ink);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  .cat-form input:focus { outline: none; }
+
+  .cat-form-actions { display: flex; gap: 6px; margin-top: 6px; }
+
+  .cat-form-actions button {
+    flex: 1;
+    padding: 5px;
+    border-radius: 8px;
+    font-size: 14px;
+    border: 1px solid var(--line);
+  }
+
+  .cat-form-actions .ok { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .cat-form-actions .ok:hover { background: #2a3033; }
+  .cat-form-actions .cancel { color: var(--muted); }
+  .cat-form-actions .cancel:hover { color: var(--ink); border-color: var(--muted); }
+
+  /* ---------- счётчики ---------- */
+
+  .tally {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 8px;
+  }
+
+  .tally-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .tally-row b {
+    margin-left: auto;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  /* ---------- создание задачи ---------- */
+
+  .composer { margin-bottom: 22px; }
+
+  .composer-main {
+    width: 100%;
+    padding: 11px 13px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .composer-main::placeholder { color: var(--faint); }
+  .composer-main:focus { outline: none; border-color: var(--ink); }
+
+  .composer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .composer-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .composer-row input[type="date"] {
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  .composer-row .btn-primary { margin-left: auto; padding: 7px 16px; font-size: 14px; }
+
+  /* ---------- фильтр ---------- */
+
+  .status-filter {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+
+  .status-filter button {
+    padding: 6px 0;
+    margin-bottom: -1px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+
+  .status-filter button:hover { color: var(--ink); }
+  .status-filter button.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+  /* ---------- список ---------- */
+
+  .task {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px 3px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .chip:hover { border-color: var(--muted); }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--todo); flex-shrink: 0; }
+
+  .chip[data-status="in_progress"] { color: var(--progress); border-color: #e8d2b4; }
+  .chip[data-status="in_progress"] .dot { background: var(--progress); }
+  .chip[data-status="done"] { color: var(--done); border-color: #c2ddd1; }
+  .chip[data-status="done"] .dot { background: var(--done); }
+
+  .task-title {
+    flex: 1;
+    min-width: 0;
+    padding: 2px 4px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    overflow-wrap: anywhere;
+  }
+
+  .task-title:hover { border-color: var(--line); }
+  .task-title:focus { outline: none; border-color: var(--ink); background: var(--surface); }
+  .task.is-done .task-title { color: var(--muted); text-decoration: line-through; }
+
+  .task-cat {
+    width: 118px;
+    padding: 3px 6px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    font-size: 13px;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: opacity .12s;
+  }
+
+  .task-cat:hover { border-color: var(--line); }
+  .task-cat.empty { opacity: 0; color: var(--faint); }
+  .task:hover .task-cat.empty, .task-cat.empty:focus { opacity: 1; }
+
+  .due {
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .due.overdue { color: var(--danger); }
+
+  .task-del {
+    padding: 2px 6px;
+    color: var(--faint);
+    border-radius: 6px;
+    font-size: 18px;
+    line-height: 1;
+    opacity: 0;
+    transition: opacity .12s;
+    flex-shrink: 0;
+  }
+
+  .task:hover .task-del, .task-del:focus { opacity: 1; }
+  .task-del:hover { color: var(--danger); }
+
+  .empty { padding: 44px 4px; color: var(--muted); }
+
+  /* ---------- уведомление ---------- */
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 12px);
+    padding: 10px 16px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: var(--radius);
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .16s, transform .16s;
+  }
+
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ЭКРАН ВХОДА -->
+<div id="gate" class="gate">
+  <div class="gate-box">
+    <h1>Менеджер задач</h1>
+    <p>Войдите, чтобы увидеть свой список.</p>
+    <input class="field" type="email" id="email" placeholder="Почта" autocomplete="username">
+    <input class="field" type="password" id="password" placeholder="Пароль, минимум 8 символов" autocomplete="current-password">
+    <button class="btn-primary" id="btn-login">Войти</button>
+    <button class="btn-text" id="btn-register">Создать аккаунт</button>
+  </div>
+</div>
+
+<!-- ОСНОВНОЙ ЭКРАН -->
+<div id="app" class="shell hidden">
+  <div class="topbar">
+    <h1>Менеджер задач</h1>
+    <div class="whoami">
+      <span id="who"></span>
+      <button id="btn-logout">Выйти</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside>
+      <div class="col-title">Категории</div>
+      <ul class="cat-list" id="cats"></ul>
+
+      <button class="cat-add" id="btn-add-cat">Добавить категорию</button>
+
+      <div class="cat-form hidden" id="cat-form">
+        <input type="text" id="cat-name" placeholder="Название" maxlength="100">
+        <div class="cat-form-actions">
+          <button class="ok" id="cat-ok">ОК</button>
+          <button class="cancel" id="cat-cancel">Отмена</button>
+        </div>
+      </div>
+
+      <div class="tally">
+        <div class="tally-row"><span class="dot"></span> К выполнению <b id="n-todo">0</b></div>
+        <div class="tally-row"><span class="dot" style="background:var(--progress)"></span> В работе <b id="n-progress">0</b></div>
+        <div class="tally-row"><span class="dot" style="background:var(--done)"></span> Готово <b id="n-done">0</b></div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="col-title">Задачи</div>
+
+      <div class="composer">
+        <input class="composer-main" type="text" id="new-title" placeholder="Например: подготовить отчёт за сентябрь">
+        <div class="composer-row">
+          <span id="new-cat-hint"></span>
+          <label>Срок <input type="date" id="new-due"></label>
+          <button class="btn-primary" id="btn-add-task">Добавить задачу</button>
+        </div>
+      </div>
+
+      <div class="status-filter" id="status-filter">
+        <button data-status="" class="active">Все</button>
+        <button data-status="todo">К выполнению</button>
+        <button data-status="in_progress">В работе</button>
+        <button data-status="done">Готово</button>
+      </div>
+
+      <div id="list"></div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "/api/v1";
+
+const state = {
+  token: null,
+  categories: [],
+  categoryFilter: "",
+  statusFilter: "",
+};
+
+const STATUS_ORDER = ["todo", "in_progress", "done"];
+const STATUS_LABEL = {
+  todo: "К выполнению",
+  in_progress: "В работе",
+  done: "Готово",
+};
+
+const $ = (id) => document.getElementById(id);
+
+/* ---------- сеть ---------- */
+
+async function api(path, options = {}) {
+  const headers = { "Content-Type": "application/json", ...options.headers };
+  if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+
+  const response = await fetch(API + path, { ...options, headers });
+
+  if (response.status === 401) {
+    logout();
+    throw new Error("Сессия истекла. Войдите заново.");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error?.message || `Не получилось: ошибка ${response.status}`);
+  }
+  return response.status === 204 ? null : response.json();
+}
+
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(el.dataset.timer);
+  el.dataset.timer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+async function guard(fn) {
+  try {
+    await fn();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+/* ---------- вход и выход ---------- */
+
+async function register() {
+  await api("/auth/register", {
+    method: "POST",
+    body: JSON.stringify({
+      email: $("email").value.trim(),
+      password: $("password").value,
+    }),
+  });
+  await login();
+}
+
+async function login() {
+  const response = await fetch(`${API}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      username: $("email").value.trim(),
+      password: $("password").value,
+    }),
+  });
+
+  if (!response.ok) throw new Error("Почта или пароль не подходят.");
+
+  const data = await response.json();
+  state.token = data.access_token;
+  sessionStorage.setItem("token", state.token);
+  await start();
+}
+
+function logout() {
+  state.token = null;
+  sessionStorage.removeItem("token");
+  $("app").classList.add("hidden");
+  $("gate").classList.remove("hidden");
+  $("password").value = "";
+}
+
+async function start() {
+  const me = await api("/auth/me");
+  $("who").textContent = me.email;
+  $("gate").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  await refresh();
+}
+
+/* ---------- отрисовка ---------- */
+
+async function refresh() {
+  const query = new URLSearchParams();
+  if (state.statusFilter) query.set("status", state.statusFilter);
+  if (state.categoryFilter) query.set("category_id", state.categoryFilter);
+  const suffix = query.toString() ? `?${query}` : "";
+
+  const [categories, tasks, stats] = await Promise.all([
+    api("/categories"),
+    api(`/tasks${suffix}`),
+    api("/tasks/stats"),
+  ]);
+
+  state.categories = categories;
+  renderCategories();
+  renderComposerHint();
+  renderTasks(tasks);
+
+  $("n-todo").textContent = stats.todo;
+  $("n-progress").textContent = stats.in_progress;
+  $("n-done").textContent = stats.done;
+}
+
+function renderCategories() {
+  const list = $("cats");
+  list.textContent = "";
+
+  const rows = [{ id: "", name: "Все задачи" }, ...state.categories];
+
+  for (const cat of rows) {
+    const li = document.createElement("li");
+    li.className = "cat-item";
+    if (String(state.categoryFilter) === String(cat.id)) li.classList.add("active");
+
+    const pick = document.createElement("button");
+    pick.textContent = cat.name;
+    pick.onclick = () => guard(async () => {
+      state.categoryFilter = cat.id;
+      await refresh();
+    });
+    li.append(pick);
+
+    if (cat.id !== "") {
+      const del = document.createElement("button");
+      del.className = "cat-del";
+      del.textContent = "×";
+      del.title = `Удалить категорию «${cat.name}»`;
+      del.onclick = () => guard(async () => {
+        await api(`/categories/${cat.id}`, { method: "DELETE" });
+        if (String(state.categoryFilter) === String(cat.id)) state.categoryFilter = "";
+        await refresh();
+        toast("Категория удалена. Задачи остались.");
+      });
+      li.append(del);
+    }
+
+    list.append(li);
+  }
+}
+
+// задача создаётся в той категории, которая сейчас выбрана слева
+function renderComposerHint() {
+  const current = state.categories.find(
+    (c) => String(c.id) === String(state.categoryFilter)
+  );
+  $("new-cat-hint").textContent = current
+    ? `Попадёт в «${current.name}»`
+    : "Без категории";
+}
+
+function fillCategoryOptions(select, blankText) {
+  select.textContent = "";
+
+  const blank = document.createElement("option");
+  blank.value = "";
+  blank.textContent = blankText;
+  select.append(blank);
+
+  for (const cat of state.categories) {
+    const option = document.createElement("option");
+    option.value = cat.id;
+    option.textContent = cat.name;
+    select.append(option);
+  }
+}
+
+function renderTasks(tasks) {
+  const list = $("list");
+  list.textContent = "";
+
+  if (tasks.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = state.statusFilter || state.categoryFilter
+      ? "Здесь пока пусто. Снимите фильтр или добавьте задачу."
+      : "Первая задача начинается со строки выше.";
+    list.append(empty);
+    return;
+  }
+
+  for (const task of tasks) list.append(renderTask(task));
+}
+
+function renderTask(task) {
+  const row = document.createElement("div");
+  row.className = "task";
+  if (task.status === "done") row.classList.add("is-done");
+
+  // статус: клик переключает по кругу
+  const chip = document.createElement("button");
+  chip.className = "chip";
+  chip.dataset.status = task.status;
+  chip.title = "Сменить статус";
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  chip.append(dot, document.createTextNode(STATUS_LABEL[task.status]));
+  chip.onclick = () => guard(async () => {
+    const next = STATUS_ORDER[(STATUS_ORDER.indexOf(task.status) + 1) % 3];
+    await patch(task.id, { status: next });
+  });
+
+  // название: правится на месте
+  const title = document.createElement("div");
+  title.className = "task-title";
+  title.textContent = task.title;
+  title.contentEditable = "true";
+  title.spellcheck = false;
+  title.title = "Нажмите, чтобы изменить";
+  title.onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); title.blur(); }
+    if (e.key === "Escape") { title.textContent = task.title; title.blur(); }
+  };
+  title.onblur = () => guard(async () => {
+    const value = title.textContent.trim();
+    if (!value) { title.textContent = task.title; return; }
+    if (value === task.title) return;
+    await patch(task.id, { title: value });
+  });
+
+  // категория: пусто, если её нет; проступает при наведении
+  const cat = document.createElement("select");
+  cat.className = "task-cat";
+  cat.title = "Категория задачи";
+  fillCategoryOptions(cat, "+ категория");
+  cat.value = task.category_id ?? "";
+  if (!task.category_id) cat.classList.add("empty");
+  cat.onchange = () => guard(async () => {
+    await patch(task.id, { category_id: cat.value ? Number(cat.value) : null });
+  });
+
+  row.append(chip, title, cat);
+
+  if (task.due_date) {
+    const due = document.createElement("span");
+    due.className = "due";
+    const date = new Date(task.due_date);
+    due.textContent = "до " + date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+    due.title = "Срок выполнения";
+    if (date < new Date() && task.status !== "done") {
+      due.classList.add("overdue");
+      due.title = "Срок прошёл";
+    }
+    row.append(due);
+  }
+
+  const del = document.createElement("button");
+  del.className = "task-del";
+  del.textContent = "×";
+  del.title = "Удалить задачу";
+  del.onclick = () => guard(async () => {
+    await api(`/tasks/${task.id}`, { method: "DELETE" });
+    await refresh();
+  });
+  row.append(del);
+
+  return row;
+}
+
+async function patch(id, changes) {
+  await api(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
+  await refresh();
+}
+
+/* ---------- действия ---------- */
+
+async function addTask() {
+  const input = $("new-title");
+  const title = input.value.trim();
+  if (!title) { input.focus(); return; }
+
+  const payload = { title };
+  if (state.categoryFilter) payload.category_id = Number(state.categoryFilter);
+  const due = $("new-due").value;
+  if (due) payload.due_date = `${due}T00:00:00Z`;
+
+  await api("/tasks", { method: "POST", body: JSON.stringify(payload) });
+  input.value = "";
+  $("new-due").value = "";
+  input.focus();
+  await refresh();
+}
+
+function openCategoryForm() {
+  $("btn-add-cat").classList.add("hidden");
+  $("cat-form").classList.remove("hidden");
+  $("cat-name").value = "";
+  $("cat-name").focus();
+}
+
+function closeCategoryForm() {
+  $("cat-form").classList.add("hidden");
+  $("btn-add-cat").classList.remove("hidden");
+}
+
+async function saveCategory() {
+  const name = $("cat-name").value.trim();
+  if (!name) { $("cat-name").focus(); return; }
+
+  await api("/categories", { method: "POST", body: JSON.stringify({ name }) });
+  closeCategoryForm();
+  await refresh();
+}
+
+/* ---------- обработчики ---------- */
+
+$("btn-login").onclick = () => guard(login);
+$("btn-register").onclick = () => guard(register);
+$("btn-logout").onclick = logout;
+$("btn-add-task").onclick = () => guard(addTask);
+
+$("btn-add-cat").onclick = openCategoryForm;
+$("cat-ok").onclick = () => guard(saveCategory);
+$("cat-cancel").onclick = closeCategoryForm;
+$("cat-name").onkeydown = (e) => {
+  if (e.key === "Enter") guard(saveCategory);
+  if (e.key === "Escape") closeCategoryForm();
+};
+
+$("new-title").onkeydown = (e) => { if (e.key === "Enter") guard(addTask); };
+$("password").onkeydown = (e) => { if (e.key === "Enter") guard(login); };
+
+$("status-filter").onclick = (e) => {
+  const button = e.target.closest("button");
+  if (!button) return;
+  state.statusFilter = button.dataset.status;
+  for (const b of $("status-filter").children) b.classList.toggle("active", b === button);
+  guard(refresh);
+};
+
+/* ---------- запуск ---------- */
+
+const saved = sessionStorage.getItem("token");
+if (saved) {
+  state.token = saved;
+  start().catch(logout);
+}
+</script>
+</body>
+</html>
