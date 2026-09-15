@@ -1,0 +1,15 @@
+.venv/
+.git/
+.github/
+.idea/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+.coverage
+htmlcov/
+.env
+tests/
+tree.py
+check_db.py
+README.md
