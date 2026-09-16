@@ -1,8 +1,9 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import auth, categories, tasks
+from app.api.v1.endpoints import auth, categories, recurring, tasks
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
 api_router.include_router(categories.router)
 api_router.include_router(tasks.router)
+api_router.include_router(recurring.router)

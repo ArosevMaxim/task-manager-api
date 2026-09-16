@@ -5,15 +5,15 @@ Revises: 8331bd2c9b7f
 Create Date: 2026-09-16 11:29:25.384431
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = '36bd3d98bac1'
-down_revision: Union[str, Sequence[str], None] = '8331bd2c9b7f'
+revision: str = "36bd3d98bac1"
+down_revision: Union[str, Sequence[str], None] = "8331bd2c9b7f"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -45,16 +45,16 @@ def upgrade() -> None:
         ),
         sa.Column("user_id", sa.Integer(), nullable=False),
         sa.Column("category_id", sa.Integer(), nullable=True),
-        sa.ForeignKeyConstraint(["category_id"], ["categories.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(
+            ["category_id"], ["categories.id"], ondelete="SET NULL"
+        ),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index(
         op.f("ix_recurring_rules_category_id"), "recurring_rules", ["category_id"]
     )
-    op.create_index(
-        op.f("ix_recurring_rules_user_id"), "recurring_rules", ["user_id"]
-    )
+    op.create_index(op.f("ix_recurring_rules_user_id"), "recurring_rules", ["user_id"])
 
     # ПЕРЕИМЕНОВАНИЕ, а не удаление: данные в колонке сохраняются
     op.alter_column(
@@ -64,17 +64,21 @@ def upgrade() -> None:
         existing_type=sa.DateTime(timezone=True),
     )
 
-    op.add_column("tasks", sa.Column("start_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "tasks", sa.Column("start_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.add_column("tasks", sa.Column("duration_minutes", sa.Integer(), nullable=True))
-    op.add_column("tasks", sa.Column("started_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("tasks", sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "tasks", sa.Column("started_at", sa.DateTime(timezone=True), nullable=True)
+    )
+    op.add_column(
+        "tasks", sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.add_column("tasks", sa.Column("recurring_rule_id", sa.Integer(), nullable=True))
 
     op.create_index(op.f("ix_tasks_due_at"), "tasks", ["due_at"])
     op.create_index(op.f("ix_tasks_start_at"), "tasks", ["start_at"])
-    op.create_index(
-        op.f("ix_tasks_recurring_rule_id"), "tasks", ["recurring_rule_id"]
-    )
+    op.create_index(op.f("ix_tasks_recurring_rule_id"), "tasks", ["recurring_rule_id"])
     op.create_foreign_key(
         "fk_tasks_recurring_rule_id",
         "tasks",

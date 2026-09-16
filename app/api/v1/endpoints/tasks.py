@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,7 +24,10 @@ router = APIRouter(prefix="/tasks", tags=["tasks"])
 async def list_tasks(
     status_filter: TaskStatus | None = Query(default=None, alias="status"),
     category_id: int | None = Query(default=None),
-    limit: int = Query(default=50, ge=1, le=100),
+    overdue: bool = Query(default=False),
+    range_start: datetime | None = Query(default=None, alias="from"),
+    range_end: datetime | None = Query(default=None, alias="to"),
+    limit: int = Query(default=200, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -32,6 +37,9 @@ async def list_tasks(
         user_id=current_user.id,
         status=status_filter,
         category_id=category_id,
+        overdue_only=overdue,
+        range_start=range_start,
+        range_end=range_end,
         limit=limit,
         offset=offset,
     )

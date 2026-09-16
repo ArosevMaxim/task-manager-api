@@ -1,12 +1,12 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
 from app.api.v1.router import api_router
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import register_request_logging, setup_logging
-
-from pathlib import Path
-
-from fastapi.staticfiles import StaticFiles
 
 setup_logging()
 
