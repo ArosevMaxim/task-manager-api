@@ -50,7 +50,7 @@ class TaskRead(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def is_overdue(self) -> bool:
         if self.status is TaskStatus.done or self.due_at is None:

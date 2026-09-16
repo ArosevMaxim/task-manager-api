@@ -31,6 +31,9 @@ jobs:
       - name: Run ruff format check
         run: uv run ruff format --check .
 
+      - name: Run mypy
+        run: uv run mypy app
+
       - name: Run tests
         env:
           JWT_SECRET: ci-test-secret-not-used-in-production-abc123

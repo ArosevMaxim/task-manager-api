@@ -91,7 +91,7 @@ def previous_occurrence(rule: RecurringRule, now: datetime) -> datetime | None:
             )
         return candidate
 
-    return None
+    raise ValueError(f"Неизвестная периодичность: {rule.frequency}")
 
 
 async def spawn_due_tasks(db: AsyncSession, now: datetime | None = None) -> int:

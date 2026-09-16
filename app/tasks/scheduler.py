@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -21,7 +21,9 @@ def run_async(coro):
 async def _with_session(handler):
     """Отдельный движок на вызов: у Celery нет постоянного цикла событий."""
     engine = create_async_engine(settings.database_url, pool_pre_ping=True)
-    session_maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    session_maker = async_sessionmaker(
+        engine, class_=AsyncSession, expire_on_commit=False
+    )
     try:
         async with session_maker() as session:
             return await handler(session)
@@ -43,7 +45,7 @@ def auto_start() -> int:
     """Перевести в работу задачи, у которых наступило время начала."""
 
     async def handler(session: AsyncSession) -> int:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         result = await session.execute(
             select(Task.id).where(

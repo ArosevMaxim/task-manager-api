@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db
+from app.core.cache import drop_cached, get_cached, set_cached, stats_key
 from app.crud.category import get_category
 from app.crud.task import (
     create_task,
@@ -50,7 +51,15 @@ async def task_stats(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return TaskStats(**await get_task_stats(db, current_user.id))
+    key = stats_key(current_user.id)
+
+    cached = await get_cached(key)
+    if cached is not None:
+        return TaskStats(**cached)
+
+    stats = await get_task_stats(db, current_user.id)
+    await set_cached(key, stats)
+    return TaskStats(**stats)
 
 
 @router.get("/{task_id}", response_model=TaskRead)
@@ -79,7 +88,9 @@ async def add_task(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
             )
-    return await create_task(db, task_in, current_user.id)
+    task = await create_task(db, task_in, current_user.id)
+    await drop_cached(stats_key(current_user.id))
+    return task
 
 
 @router.patch("/{task_id}", response_model=TaskRead)
@@ -102,7 +113,9 @@ async def edit_task(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
             )
 
-    return await update_task(db, task, task_in)
+    task = await update_task(db, task, task_in)
+    await drop_cached(stats_key(current_user.id))
+    return task
 
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -117,3 +130,4 @@ async def remove_task(
             status_code=status.HTTP_404_NOT_FOUND, detail="Task not found"
         )
     await delete_task(db, task)
+    await drop_cached(stats_key(current_user.id))
