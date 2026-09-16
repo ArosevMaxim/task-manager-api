@@ -25,9 +25,24 @@ class Task(Base):
         server_default=TaskStatus.todo.value,
         index=True,
     )
-    due_date: Mapped[datetime | None] = mapped_column(
+
+    # планирование
+    start_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None, index=True
+    )
+    due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None, index=True
+    )
+    duration_minutes: Mapped[int | None] = mapped_column(default=None)
+
+    # факт
+    started_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -40,4 +55,7 @@ class Task(Base):
     )
     category_id: Mapped[int | None] = mapped_column(
         ForeignKey("categories.id", ondelete="SET NULL"), index=True, default=None
+    )
+    recurring_rule_id: Mapped[int | None] = mapped_column(
+        ForeignKey("recurring_rules.id", ondelete="SET NULL"), index=True, default=None
     )

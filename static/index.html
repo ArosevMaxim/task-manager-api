@@ -330,15 +330,25 @@
   .task-title:focus { outline: none; border-color: var(--ink); background: var(--surface); }
   .task.is-done .task-title { color: var(--muted); text-decoration: line-through; }
 
-  .task-cat {
+    .task-cat {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    display: block;
     width: 118px;
-    padding: 3px 6px;
+    height: 26px;
+    min-height: 26px;
+    max-height: 26px;
+    padding: 0 6px;
     border: 1px solid transparent;
     border-radius: 8px;
     background: none;
     font-size: 13px;
+    line-height: 24px;
     color: var(--muted);
-    flex-shrink: 0;
+    flex: 0 0 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
     transition: opacity .12s;
   }
 
@@ -634,7 +644,7 @@ function renderComposerHint() {
     (c) => String(c.id) === String(state.categoryFilter)
   );
   $("new-cat-hint").textContent = current
-    ? `Попадёт в «${current.name}»`
+    ? `Категория: «${current.name}»`
     : "Без категории";
 }
 
@@ -711,7 +721,7 @@ function renderTask(task) {
   const cat = document.createElement("select");
   cat.className = "task-cat";
   cat.title = "Категория задачи";
-  fillCategoryOptions(cat, "+ категория");
+  fillCategoryOptions(cat, "—");
   cat.value = task.category_id ?? "";
   if (!task.category_id) cat.classList.add("empty");
   cat.onchange = () => guard(async () => {
