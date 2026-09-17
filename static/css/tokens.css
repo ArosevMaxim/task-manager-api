@@ -1,0 +1,41 @@
+:root {
+  /* поверхности */
+  --bg: #f1f3f4;
+  --surface: #ffffff;
+  --surface-sunken: #f7f8f9;
+  --line: #e0e4e7;
+  --line-soft: #eef1f2;
+
+  /* текст */
+  --ink: #14181a;
+  --muted: #646e75;
+  --faint: #99a3aa;
+
+  /* состояния задач */
+  --planned: #7a848b;
+  --planned-bg: #f1f3f4;
+  --planned-line: #d8dee2;
+
+  --progress: #1f6fb2;
+  --progress-bg: #eaf3fa;
+  --progress-line: #bcd9ef;
+
+  --done: #2d7d5a;
+  --done-bg: #eaf5f0;
+  --done-line: #bcded0;
+
+  --overdue: #b63a34;
+  --overdue-bg: #fceceb;
+  --overdue-line: #f0c8c5;
+
+  /* прочее */
+  --accent: #14181a;
+  --radius: 10px;
+  --radius-sm: 7px;
+  --shadow: 0 1px 2px rgba(20, 24, 26, .06), 0 4px 12px rgba(20, 24, 26, .06);
+  --shadow-lg: 0 8px 32px rgba(20, 24, 26, .16);
+
+  --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --hour-height: 40px;
+}
