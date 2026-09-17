@@ -165,7 +165,3 @@ static/                 интерфейс
 - Refresh-токены и отзыв сессий
 - Тесты на реальном PostgreSQL через testcontainers
 
----
-
-
-
