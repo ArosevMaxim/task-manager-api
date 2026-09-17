@@ -1,9 +1,9 @@
 # Task Manager API
+![CI](https://github.com/ArosevMaxim/task-manager-api/actions/workflows/ci.yml/badge.svg)
 
 Менеджер задач с планированием по времени: REST API на FastAPI, фоновые задачи на Celery
 и веб-интерфейс с тремя представлениями — список, канбан и недельный календарь.
 
-<!-- Замените на свои скриншоты: положите файлы в docs/ и проверьте пути -->
 ![Канбан](docs/kanban.png)
 ![Календарь](docs/calendar.png)
 
@@ -39,16 +39,24 @@
 
 ## Запуск
 
+### В браузере, без установки
+
+Code → Codespaces → Create codespace on main. Когда окружение поднимется:
+
+```bash
+docker compose up --build
+```
+
+Приложение откроется на проброшенном порту 8000.
+
+### Локально
+
 Нужен только Docker.
 
 ```bash
-git clone https://github.com/<username>/task-manager-api.git
+git clone https://github.com/ArosevMaxim/task-manager-api.git
 cd task-manager-api
-
 cp .env.example .env
-# заполните POSTGRES_PASSWORD и JWT_SECRET,
-# сгенерировать ключ: python -c "import secrets; print(secrets.token_urlsafe(48))"
-
 docker compose up --build
 ```
 
@@ -58,22 +66,9 @@ docker compose up --build
 - Интерфейс: <http://localhost:8000/>
 - Swagger: <http://localhost:8000/docs>
 
-### Разработка без контейнера приложения
-
-```bash
-docker compose up -d db redis
-uv sync
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
-```
-
-### Проверки
-
-```bash
-uv run pytest              # 47 тестов, покрытие 80%
-uv run ruff check .
-uv run mypy app
-```
+В `.env.example` лежат значения для локального запуска. Для любого реального
+использования смените `POSTGRES_PASSWORD` и `JWT_SECRET`:
+`python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
 ## Структура
 
