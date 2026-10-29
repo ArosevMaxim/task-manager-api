@@ -56,6 +56,7 @@ async def delete_rule(db: AsyncSession, rule: RecurringRule) -> None:
     await db.delete(rule)
     await db.commit()
 
+
 def previous_occurrence(rule: RecurringRule, now: datetime) -> datetime | None:
     candidate = now.replace(hour=rule.hour, minute=rule.minute, second=0, microsecond=0)
 
