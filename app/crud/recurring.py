@@ -56,12 +56,7 @@ async def delete_rule(db: AsyncSession, rule: RecurringRule) -> None:
     await db.delete(rule)
     await db.commit()
 
-
-# ---------- расписание ----------
-
-
 def previous_occurrence(rule: RecurringRule, now: datetime) -> datetime | None:
-    """Последний момент, когда правило должно было сработать, не позже now."""
     candidate = now.replace(hour=rule.hour, minute=rule.minute, second=0, microsecond=0)
 
     if rule.frequency is Frequency.daily:
@@ -95,7 +90,6 @@ def previous_occurrence(rule: RecurringRule, now: datetime) -> datetime | None:
 
 
 async def spawn_due_tasks(db: AsyncSession, now: datetime | None = None) -> int:
-    """Создать задачи по всем правилам, срок которых наступил. Возвращает количество."""
     now = now or _now()
 
     result = await db.execute(
@@ -109,7 +103,6 @@ async def spawn_due_tasks(db: AsyncSession, now: datetime | None = None) -> int:
         if occurrence is None:
             continue
 
-        # правило уже отрабатывало в этом периоде — пропускаем
         if rule.last_run_at is not None and rule.last_run_at >= occurrence:
             continue
 

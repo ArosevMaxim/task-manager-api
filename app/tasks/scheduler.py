@@ -14,12 +14,10 @@ logger = logging.getLogger("app.tasks")
 
 
 def run_async(coro):
-    """Мост между синхронным Celery и асинхронным кодом приложения."""
     return asyncio.run(coro)
 
 
 async def _with_session(handler):
-    """Отдельный движок на вызов: у Celery нет постоянного цикла событий."""
     engine = create_async_engine(settings.database_url, pool_pre_ping=True)
     session_maker = async_sessionmaker(
         engine, class_=AsyncSession, expire_on_commit=False
@@ -33,7 +31,6 @@ async def _with_session(handler):
 
 @celery_app.task(name="app.tasks.scheduler.spawn_recurring")
 def spawn_recurring() -> int:
-    """Создать задачи по правилам, чей момент наступил."""
     created = run_async(_with_session(spawn_due_tasks))
     if created:
         logger.info("Создано задач по расписанию: %s", created)
@@ -42,7 +39,6 @@ def spawn_recurring() -> int:
 
 @celery_app.task(name="app.tasks.scheduler.auto_start")
 def auto_start() -> int:
-    """Перевести в работу задачи, у которых наступило время начала."""
 
     async def handler(session: AsyncSession) -> int:
         now = datetime.now(UTC)

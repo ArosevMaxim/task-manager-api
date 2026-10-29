@@ -57,7 +57,6 @@ async def get_task(db: AsyncSession, task_id: int, user_id: int) -> Task | None:
 
 
 def _apply_status_change(task: Task, new_status: TaskStatus) -> None:
-    """Побочные эффекты перехода между статусами."""
     if new_status is task.status:
         return
 

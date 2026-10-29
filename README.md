@@ -1,57 +1,53 @@
 # Task Manager API
 ![CI](https://github.com/ArosevMaxim/task-manager-api/actions/workflows/ci.yml/badge.svg)
 
-Менеджер задач с планированием по времени: REST API на FastAPI, фоновые задачи на Celery
-и веб-интерфейс с тремя представлениями — список, канбан и недельный календарь.
+*(Note: UI screenshots are in Russian, but the codebase, API, and documentation follow English standards).*
 
-![Канбан](docs/kanban.png)
-![Календарь](docs/calendar.png)
+A time-scheduling task manager featuring a FastAPI REST backend, Celery background tasks, and a web interface with three views: list, kanban, and weekly calendar.
+
+![Kanban](docs/kanban.png)
+![Calendar](docs/calendar.png)
 
 ---
 
-## Возможности
+## Features
 
-- Регистрация и вход по JWT, данные каждого пользователя изолированы на уровне запросов к БД
-- Задачи с описанием, категорией, временем начала, крайним сроком или относительной длительностью
-- Три состояния (запланировано, в работе, выполнено) с побочными эффектами переходов:
-  при взятии в работу фиксируется фактическое начало, относительная длительность
-  превращается в конкретный срок
-- Просрочка вычисляется при каждом ответе, а не хранится в базе
-- Повторяющиеся задачи: ежедневно, еженедельно, ежемесячно — создаются планировщиком
-- Автоматический перевод в работу по наступлению запланированного начала
-- Категории, фильтры по состоянию, категории и временному диапазону, счётчики с кешем
-- Интерфейс: список, канбан с перетаскиванием, недельный календарь с выделением часов мышью
+- **Secure Auth**: JWT-based registration and login. User data is strictly isolated at the database query level.
+- **Rich Task Model**: Tasks include description, category, start time, deadline, or relative duration.
+- **Smart State Transitions**: Three states (scheduled, in progress, completed) with side effects. E.g., moving to "in progress" records the actual start time and converts relative duration into a hard deadline.
+- **On-the-fly Overdue Calculation**: Overdue status is computed dynamically on every response, not stored in the DB, preventing data desynchronization.
+- **Recurring Tasks**: Daily, weekly, monthly schedules handled by a background planner.
+- **Auto-transition**: Tasks automatically move to "in progress" when their scheduled start time is reached.
+- **Advanced Filtering & Caching**: Filter by status, category, and time range. Includes cached counters for performance.
+- **Interactive UI**: List view, drag-and-drop kanban, and a weekly calendar with mouse-driven hour selection.
 
-## Стек
+## Tech Stack
 
-| Слой | Технологии |
+| Layer | Technologies |
 |---|---|
-| Язык | Python 3.11 |
-| API | FastAPI, Pydantic v2 |
-| База данных | PostgreSQL 15, SQLAlchemy 2.0 (async), asyncpg, Alembic |
-| Авторизация | PyJWT, bcrypt |
-| Фоновые задачи | Celery, Celery Beat, Redis |
-| Кеш | Redis |
-| Тесты | pytest, pytest-asyncio, httpx, aiosqlite |
-| Качество кода | ruff, mypy |
-| Инфраструктура | Docker, Docker Compose, GitHub Actions |
-| Интерфейс | HTML, CSS, JavaScript (ES-модули, без сборщика) |
+| **Language** | Python 3.11 |
+| **API** | FastAPI, Pydantic v2 |
+| **Database** | PostgreSQL 15, SQLAlchemy 2.0 (async), asyncpg, Alembic |
+| **Auth** | PyJWT, bcrypt |
+| **Background Tasks** | Celery, Celery Beat, Redis |
+| **Caching** | Redis |
+| **Testing** | pytest, pytest-asyncio, httpx, aiosqlite |
+| **Code Quality** | ruff, mypy |
+| **Infrastructure** | Docker, Docker Compose, GitHub Actions |
+| **Frontend** | HTML, CSS, JavaScript (ES modules, zero build tools) |
 
-## Запуск
+## Getting Started
 
-### В браузере, без установки
+### In the browser (no local setup)
+1. Click **Code** → **Codespaces** → **Create codespace on main**.
+2. Once the environment is ready, run:
+   ```bash
+   docker compose up --build
+   ```
+3. The app will be available on the forwarded port 8000.
 
-Code → Codespaces → Create codespace on main. Когда окружение поднимется:
-
-```bash
-docker compose up --build
-```
-
-Приложение откроется на проброшенном порту 8000.
-
-### Локально
-
-Нужен только Docker.
+### Local setup
+Requires only Docker.
 
 ```bash
 git clone https://github.com/ArosevMaxim/task-manager-api.git
@@ -60,103 +56,69 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Поднимутся пять сервисов: PostgreSQL, Redis, API, Celery-воркер и планировщик.
-Миграции накатываются автоматически при старте.
+This spins up 5 services: PostgreSQL, Redis, API, Celery worker, and Celery Beat scheduler. Migrations are applied automatically on startup.
 
-- Интерфейс: <http://localhost:8000/>
-- Swagger: <http://localhost:8000/docs>
+- **Web Interface**: http://localhost:8000/
+- **Swagger UI**: http://localhost:8000/docs
 
-В `.env.example` лежат значения для локального запуска. Для любого реального
-использования смените `POSTGRES_PASSWORD` и `JWT_SECRET`:
-`python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+> **Security Note**: `.env.example` contains defaults for local dev. For any real-world usage, generate new secrets:  
+> `python -c "import secrets; print(secrets.token_urlsafe(48))"`
 
-## Структура
+## Project Structure
 
-```
+```text
 app/
-├── api/v1/endpoints/   HTTP-слой: маршруты, коды ответов
-├── core/               конфигурация, БД, безопасность, кеш, логирование, Celery
-├── crud/               работа с БД и бизнес-правила переходов
-├── models/             таблицы SQLAlchemy
-├── schemas/            валидация входа и формирование ответа
-└── tasks/              периодические задачи Celery
-alembic/versions/       миграции
-tests/                  unit и интеграционные
-static/                 интерфейс
+├── api/v1/endpoints/   # HTTP layer: routes, status codes
+├── core/               # Config, DB engine, security, cache, logging, Celery setup
+├── crud/               # DB operations and business logic for state transitions
+├── models/             # SQLAlchemy table definitions
+├── schemas/            # Pydantic validation (input/output)
+└── tasks/              # Periodic Celery tasks
+alembic/versions/       # Database migrations
+tests/                  # Unit and integration tests
+static/                 # Frontend assets
 ```
+*This layered architecture allows swapping storage engines without touching routes, and centralizes state-transition side effects.*
 
-Разделение на слои позволяет менять хранилище, не трогая маршруты, и добавлять
-побочные эффекты переходов в одном месте вместо дублирования по обработчикам.
+## Key Endpoints
 
-## Основные эндпоинты
-
-| Метод | Путь | Назначение |
+| Method | Path | Description |
 |---|---|---|
-| POST | `/api/v1/auth/register` | Регистрация |
-| POST | `/api/v1/auth/login` | Получение токена |
-| GET | `/api/v1/auth/me` | Текущий пользователь |
-| GET | `/api/v1/tasks` | Список с фильтрами `status`, `category_id`, `overdue`, `from`, `to` |
-| POST | `/api/v1/tasks` | Создание |
-| PATCH | `/api/v1/tasks/{id}` | Частичное обновление |
-| DELETE | `/api/v1/tasks/{id}` | Удаление |
-| GET | `/api/v1/tasks/stats` | Счётчики по состояниям |
-| GET/POST/DELETE | `/api/v1/categories` | Категории |
-| GET/POST/PATCH/DELETE | `/api/v1/recurring` | Правила повторения |
+| POST | `/api/v1/auth/register` | User registration |
+| POST | `/api/v1/auth/login` | Obtain JWT token |
+| GET | `/api/v1/auth/me` | Get current user profile |
+| GET | `/api/v1/tasks` | List tasks (filters: `status`, `category_id`, `overdue`, `from`, `to`) |
+| POST | `/api/v1/tasks` | Create a new task |
+| PATCH | `/api/v1/tasks/{id}` | Partial update |
+| DELETE | `/api/v1/tasks/{id}` | Delete task |
+| GET | `/api/v1/tasks/stats` | Get cached status counters |
+| GET/POST/DELETE | `/api/v1/categories` | Manage categories |
+| GET/POST/PATCH/DELETE | `/api/v1/recurring` | Manage recurring rules |
 
-## Принятые решения
+## Architectural Decisions & Trade-offs
 
-**Просрочка не хранится в базе.** Она выводится из уже имеющихся данных:
-`due_at < сейчас И статус ≠ выполнено`. Периодическая задача, проставляющая флаг,
-была бы кешированием мгновенно вычислимого значения и источником рассинхрона между
-запусками. Поле `is_overdue` считается в схеме ответа и потому всегда точное.
+- **Overdue is not stored in the DB**. It is derived from existing data (`due_at < now AND status != completed`). A periodic task updating a flag would be redundant caching and a source of desync. The `is_overdue` field is computed in the response schema, guaranteeing accuracy.
+- **Status reflects human intent, not time**. Adding a fourth "overdue" state would erase the information that a task was actively being worked on. State and overdue status are independent characteristics.
+- **Celery handles only what cannot be computed on the fly**: creating recurring tasks and auto-transitioning tasks whose start time has arrived.
+- **Scheduler Idempotency**. The recurring rule stores the last execution time. A worker restart will not create duplicates. The planner looks for the last *passed* moment, not the next future one, preventing missed tasks after downtime.
+- **Graceful Cache Degradation**. All Redis calls are wrapped in error handling with a 0.2s timeout. If the cache is down, the app falls back to the database instead of crashing or hanging. Cache keys are user-specific with a 1-minute TTL.
+- **Modern Auth Libraries**. Used `PyJWT` instead of `python-jose`, and `bcrypt` directly instead of `passlib` (the latter has known compatibility issues with modern bcrypt and is largely unmaintained).
+- **Prevention of User Enumeration**. Identical error responses for "wrong password" and "non-existent email".
+- **Security by Design in CRUD**. Owner filtering is baked directly into database queries, not checked in handlers. It's impossible to forget this check; a foreign object simply won't be found (returning 404, not 403).
+- **Zero-Bundler Frontend**. ES modules are loaded directly by the browser. For a project of this scale, an npm build pipeline would add more complexity than value.
 
-**Статус отражает намерение человека, а не время.** Четвёртое состояние «просрочено»
-стёрло бы информацию о том, что задача была в работе. Состояние и просрочка —
-независимые характеристики.
+## Known Simplifications (Areas for Improvement)
 
-**Celery делает только то, что нельзя вычислить на лету:** создаёт задачи по правилам
-повторения и переводит в работу те, у которых наступило запланированное начало.
+- Integration tests use SQLite for speed and no container dependency, but miss PostgreSQL-specific features (native enums, timezones). *Fix: migrate to `testcontainers`.*
+- Celery tasks do not explicitly invalidate the stats cache. After a scheduled task creation, counters may lag by up to 1 minute (cache TTL).
+- Tokens are stored in `sessionStorage`. While functional, `httpOnly` cookies with CSRF protection would be more secure against XSS.
+- Beat schedule is stored in a file inside the container. Production setups should use `celery-redbeat` with Redis persistence.
+- Migrations run on app container startup. For multiple replicas, this should be extracted to a separate deployment step (e.g., init container).
+- Consistency of recurring rule fields (e.g., day of week required for weekly) is validated in Pydantic, not via DB constraints.
 
-**Идемпотентность планировщика.** Правило хранит время последнего срабатывания, и
-повторный запуск воркера не создаёт дубль. Планировщик ищет последний прошедший момент,
-а не следующий будущий, — поэтому простой воркера не приводит к пропуску задачи.
+## Roadmap
 
-**Кеш не критичен для работы.** Все обращения к Redis обёрнуты в обработку ошибок
-с таймаутом 0.2 с: при недоступности кеша приложение читает из базы, а не падает и не
-ждёт. Ключ статистики персональный, со временем жизни в минуту.
-
-**PyJWT вместо python-jose**, `bcrypt` напрямую вместо `passlib`: последние два
-практически не поддерживаются, у passlib известная несовместимость с актуальным bcrypt.
-
-**Одинаковый ответ на неверный пароль и несуществующий email** — иначе перебором
-выясняется, какие адреса зарегистрированы.
-
-**Фильтрация по владельцу вшита в запросы CRUD**, а не проверяется в обработчиках:
-забыть проверку невозможно, чужой объект просто не найдётся и вернётся 404, а не 403.
-
-**Интерфейс без сборщика.** ES-модули грузятся браузером напрямую: для объёма этого
-проекта npm-инфраструктура добавила бы больше сложности, чем пользы.
-
-## Известные упрощения
-
-- Интеграционные тесты работают на SQLite, а приложение — на PostgreSQL. Тесты быстрые
-  и не требуют контейнера, но не проверяют специфику Postgres (нативные enum, часовые
-  пояса). Для полноты нужны testcontainers.
-- Celery-задачи не сбрасывают кеш статистики: после создания задачи по расписанию
-  счётчики могут отставать до минуты, пока не истечёт время жизни ключа.
-- Токен хранится в `sessionStorage`. При XSS он доступен скрипту; правильнее
-  httpOnly-cookie, что потребовало бы защиты от CSRF.
-- Расписание Beat лежит в файле внутри контейнера. В продакшене используют
-  `celery-redbeat` с хранением в Redis.
-- Миграции накатываются при старте контейнера приложения. При нескольких экземплярах
-  это нужно выносить в отдельный шаг деплоя.
-- Согласованность полей правила повторения (день недели обязателен для еженедельного)
-  проверяется в Pydantic, а не ограничением в БД.
-
-## Дальнейшие шаги
-
-- Журнал изменений состояний для аналитики: сколько времени задача провела в работе
-- Экспорт задач в CSV отложенной задачей с отслеживанием статуса
-- Refresh-токены и отзыв сессий
-- Тесты на реальном PostgreSQL через testcontainers
-
+- [ ] State transition history log for analytics (time spent in each status).
+- [ ] Deferred CSV export task with status tracking.
+- [ ] Refresh tokens and session revocation.
+- [ ] Full integration tests on real PostgreSQL via `testcontainers`.
